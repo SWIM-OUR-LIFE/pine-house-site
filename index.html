@@ -327,8 +327,9 @@ body{font-family:Pretendard,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic"
 <script>
 document.querySelectorAll('.faq-item button').forEach(b=>b.addEventListener('click',()=>b.parentElement.classList.toggle('open')));
 document.getElementById('balconyUnknown').addEventListener('change',e=>{const field=document.getElementById('balcony');field.disabled=e.target.checked;field.required=!e.target.checked;if(e.target.checked)field.value='';});
-document.getElementById('quoteForm').addEventListener('submit',e=>{
+document.getElementById('quoteForm').addEventListener('submit',async e=>{
  e.preventDefault();
+ const form=e.currentTarget;
  const v=id=>document.getElementById(id).value;
  const balcony=document.getElementById('balconyUnknown').checked?'잘 모르겠음':v('balcony')+'개';
  const msg=`[파인하우스 간편 견적 문의]
@@ -341,9 +342,19 @@ document.getElementById('quoteForm').addEventListener('submit',e=>{
 전화번호: ${v('phone')}
 추가 요청사항: ${v('memo')||'없음'}`;
  const box=document.getElementById('result');
- box.textContent=msg+'\\n\\n문의 내용이 정리되었습니다. 복사해 파인하우스 상담 채널로 전달해 주세요.';
- box.classList.add('show');
- if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg).then(()=>box.textContent+='\\n(문의 내용이 클립보드에 복사되었습니다.)').catch(()=>{});
+ const button=form.querySelector('button[type="submit"]');
+ button.disabled=true;button.textContent='문의 전송 중...';
+ box.textContent='견적 문의를 이메일로 전송하고 있습니다.';box.classList.add('show');
+ try{
+   const response=await fetch('/api/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service:v('type'),region:v('region'),district:v('district'),size:v('size'),building:v('building'),balcony,date:v('date'),phone:v('phone'),memo:v('memo')||'없음'})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||!data.ok)throw new Error(data.error||'전송 실패');
+   box.textContent=msg+'\n\n✅ 견적 문의가 접수되었습니다. 파인하우스에서 확인 후 연락드리겠습니다.';
+   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg).catch(()=>{});
+   form.reset();
+ }catch(err){
+   box.textContent='⚠️ 이메일 전송에 실패했습니다. 잠시 후 다시 시도하거나 전화로 문의해 주세요.\n'+msg;
+ }finally{button.disabled=false;button.textContent='무료 견적 받기';}
 });
 
 // Public field-work categories always remain visible, even before the first post is written.
