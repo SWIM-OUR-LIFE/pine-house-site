@@ -351,7 +351,9 @@ document.getElementById('quoteForm').addEventListener('submit',async e=>{
    if(!response.ok||!data.ok)throw new Error(data.error||'전송 실패');
    box.textContent=msg+'\n\n✅ 견적 문의가 접수되었습니다. 파인하우스에서 확인 후 연락드리겠습니다.';
    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg).catch(()=>{});
-   form.reset();
+   if (form && typeof form.reset === 'function') {
+  form.reset();
+}
  }catch(err){
    box.textContent='⚠️ 이메일 전송에 실패했습니다. 잠시 후 다시 시도하거나 전화로 문의해 주세요.\n'+msg;
  }finally{button.disabled=false;button.textContent='무료 견적 받기';}
